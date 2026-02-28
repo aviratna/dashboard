@@ -6,6 +6,7 @@ const fs = require('fs');
 const authConfig = require('./config/auth');
 const authMiddleware = require('./middleware/auth');
 const apiRoutes = require('./routes/api');
+const tradingRoutes = require('./routes/trading');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,6 +40,7 @@ app.use(session({
 
 // API routes
 app.use('/api', apiRoutes);
+app.use('/api/trading', tradingRoutes);
 
 // View routes
 app.get('/login', (req, res) => {
@@ -64,12 +66,18 @@ app.get('/view/:id', authMiddleware, (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'view.html'));
 });
 
-// Redirect unknown routes to dashboard
+// Trading dashboard (public - no auth required)
+app.get('/trading', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'trading.html'));
+});
+
+// Redirect unknown routes to trading dashboard
 app.get('*', (req, res) => {
-    res.redirect('/');
+    res.redirect('/trading');
 });
 
 app.listen(PORT, () => {
-    console.log(`App Setup Portal running at http://localhost:${PORT}`);
-    console.log(`Default password: ${authConfig.password}`);
+    console.log(`Glint Trading Intelligence running at http://localhost:${PORT}`);
+    console.log(`Trading Dashboard: http://localhost:${PORT}/trading`);
+    console.log(`Setup Portal: http://localhost:${PORT}/ (password: ${authConfig.password})`);
 });

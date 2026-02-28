@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: app-setup-portal
+    name: glint-trading
     runtime: node
     plan: free
     buildCommand: npm install

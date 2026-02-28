@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glint Trading Intelligence</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --bg-card: #161b22;
+            --bg-card-hover: #1c2128;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent-green: #3fb950;
+            --accent-red: #f85149;
+            --accent-blue: #58a6ff;
+            --accent-yellow: #d29922;
+            --accent-purple: #a371f7;
+            --gold: #ffd700;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: var(--bg-card) !important;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+
+        .card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-blue);
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Price Ticker */
+        .ticker-bar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 0;
+            overflow: hidden;
+        }
+
+        .ticker-item {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 20px;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .ticker-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+
+        .ticker-price {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .ticker-change {
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        .positive { color: var(--accent-green); }
+        .negative { color: var(--accent-red); }
+
+        /* XAUUSD Section */
+        .xauusd-card {
+            background: linear-gradient(135deg, #1a1f25 0%, #0d1117 100%);
+            border: 2px solid var(--gold);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .xauusd-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .gold-icon {
+            color: var(--gold);
+            font-size: 2rem;
+        }
+
+        .gold-price {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .gold-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Market Cards */
+        .market-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .market-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .market-question {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .market-prob {
+            font-size: 1.75rem;
+            font-weight: 800;
+        }
+
+        .market-prob.high { color: var(--accent-green); }
+        .market-prob.medium { color: var(--accent-yellow); }
+        .market-prob.low { color: var(--accent-red); }
+
+        .market-volume {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .market-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: var(--bg-dark);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+        }
+
+        /* Progress bar for probability */
+        .prob-bar {
+            height: 4px;
+            border-radius: 2px;
+            background: var(--border-color);
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .prob-fill.high { background: var(--accent-green); }
+        .prob-fill.medium { background: var(--accent-yellow); }
+        .prob-fill.low { background: var(--accent-red); }
+
+        /* Search */
+        .search-box {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+        }
+
+        .search-box:focus {
+            background: var(--bg-dark);
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
+        }
+
+        /* Category Pills */
+        .category-pill {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .category-pill:hover, .category-pill.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: white;
+        }
+
+        /* Stats */
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        /* Commodities Grid */
+        .commodity-item {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            background: var(--bg-dark);
+        }
+
+        .commodity-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .commodity-name {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .commodity-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* Live indicator */
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* Loading */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--accent-blue);
+        }
+
+        .btn-trade {
+            background: var(--accent-green);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 8px 20px;
+            border-radius: 6px;
+        }
+
+        .btn-trade:hover {
+            background: #2ea043;
+            color: white;
+        }
+
+        .btn-trade-no {
+            background: var(--accent-red);
+        }
+
+        .btn-trade-no:hover {
+            background: #da3633;
+        }
+
+        .text-muted {
+            color: var(--text-secondary) !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand" href="/trading">
+                <i class="bi bi-graph-up-arrow me-2"></i>Glint
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <span class="live-dot"></span>
+                <span class="text-muted small">LIVE</span>
+                <input type="text" class="form-control search-box" id="searchInput" placeholder="Search markets..." style="width: 250px;">
+                <a href="/" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-gear"></i> Setup Portal
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Price Ticker -->
+    <div class="ticker-bar">
+        <div class="container-fluid px-4">
+            <div class="d-flex align-items-center overflow-auto" id="tickerBar">
+                <div class="ticker-item">
+                    <span class="ticker-label">XAUUSD</span>
+                    <span class="ticker-price" id="tickerGold">--</span>
+                    <span class="ticker-change" id="tickerGoldChange">--</span>
+                </div>
+                <div class="ticker-item">
+                    <span class="ticker-label">XAGUSD</span>
+                    <span class="ticker-price" id="tickerSilver">--</span>
+                </div>
+                <div class="ticker-item">
+                    <span class="ticker-label">Polymarket Vol</span>
+                    <span class="ticker-price" id="tickerVolume">--</span>
+                </div>
+                <div class="ticker-item">
+                    <span class="ticker-label">Active Markets</span>
+                    <span class="ticker-price" id="tickerMarkets">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid px-4 py-4">
+        <div class="row g-4">
+            <!-- XAUUSD Section -->
+            <div class="col-12">
+                <div class="card xauusd-card p-4">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <i class="bi bi-coin gold-icon"></i>
+                        </div>
+                        <div class="col">
+                            <div class="gold-label">Gold Spot Price (XAU/USD)</div>
+                            <div class="d-flex align-items-baseline gap-3">
+                                <span class="gold-price" id="goldPrice">--</span>
+                                <span class="fs-5" id="goldChange">--</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="row g-3" id="commoditiesGrid">
+                                <!-- Commodities will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="col-12">
+                <div class="d-flex gap-2 flex-wrap" id="categoriesContainer">
+                    <span class="category-pill active" data-category="">All Markets</span>
+                    <span class="category-pill" data-category="politics">Politics</span>
+                    <span class="category-pill" data-category="sports">Sports</span>
+                    <span class="category-pill" data-category="crypto">Crypto</span>
+                    <span class="category-pill" data-category="entertainment">Entertainment</span>
+                    <span class="category-pill" data-category="science">Science</span>
+                </div>
+            </div>
+
+            <!-- Trending Markets -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-fire me-2 text-warning"></i>Trending Prediction Markets</span>
+                        <small class="text-muted">Powered by Polymarket</small>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="marketsContainer" class="p-3">
+                            <!-- Markets will be loaded here -->
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-primary" role="status"></div>
+                                <p class="text-muted mt-2">Loading markets...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Hot Events -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-lightning-charge me-2 text-warning"></i>Hot Events
+                    </div>
+                    <div class="card-body p-0" id="eventsContainer">
+                        <div class="text-center py-4">
+                            <div class="spinner-border spinner-border-sm text-primary"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Stats -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-bar-chart me-2"></i>Market Stats
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="stat-label">24h Volume</div>
+                                <div class="stat-value text-success" id="statVolume">--</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-label">Active Markets</div>
+                                <div class="stat-value text-info" id="statMarkets">--</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-label">Total Liquidity</div>
+                                <div class="stat-value text-warning" id="statLiquidity">--</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-label">Markets Resolved</div>
+                                <div class="stat-value text-purple" id="statResolved">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Detail Modal -->
+    <div class="modal fade" id="marketModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="modalTitle">Market Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Content loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentCategory = '';
+        let allMarkets = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadXAUUSD();
+            loadCommodities();
+            loadMarkets();
+            loadEvents();
+
+            // Refresh data periodically
+            setInterval(loadXAUUSD, 30000);
+            setInterval(loadCommodities, 60000);
+            setInterval(loadMarkets, 60000);
+
+            // Category filters
+            document.querySelectorAll('.category-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+                    pill.classList.add('active');
+                    currentCategory = pill.dataset.category;
+                    filterMarkets();
+                });
+            });
+
+            // Search
+            document.getElementById('searchInput').addEventListener('input', debounce(filterMarkets, 300));
+        });
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        async function loadXAUUSD() {
+            try {
+                const res = await fetch('/api/trading/xauusd');
+                const data = await res.json();
+
+                const price = data.price?.toFixed(2) || '--';
+                const change = data.change || 0;
+                const changeClass = change >= 0 ? 'positive' : 'negative';
+                const changeSign = change >= 0 ? '+' : '';
+
+                document.getElementById('goldPrice').textContent = `$${price}`;
+                document.getElementById('goldChange').innerHTML = `<span class="${changeClass}">${changeSign}${change}%</span>`;
+                document.getElementById('tickerGold').textContent = `$${price}`;
+                document.getElementById('tickerGoldChange').innerHTML = `<span class="${changeClass}">${changeSign}${change}%</span>`;
+            } catch (err) {
+                console.error('Failed to load XAUUSD:', err);
+            }
+        }
+
+        async function loadCommodities() {
+            try {
+                const res = await fetch('/api/trading/commodities');
+                const data = await res.json();
+
+                const grid = document.getElementById('commoditiesGrid');
+                const commodities = [
+                    { name: 'Silver', key: 'silver', icon: 'bi-gem', color: '#c0c0c0' },
+                    { name: 'Platinum', key: 'platinum', icon: 'bi-diamond', color: '#e5e4e2' },
+                    { name: 'Palladium', key: 'palladium', icon: 'bi-circle', color: '#cec8b7' }
+                ];
+
+                grid.innerHTML = commodities.map(c => {
+                    const item = data.find(d => d.metal === c.key) || { price: '--' };
+                    const price = typeof item.price === 'number' ? item.price.toFixed(2) : item.price;
+                    return `
+                        <div class="col-auto">
+                            <div class="commodity-item">
+                                <i class="bi ${c.icon} commodity-icon" style="color: ${c.color}"></i>
+                                <div class="commodity-name">${c.name}</div>
+                                <div class="commodity-price">$${price}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Update silver in ticker
+                const silver = data.find(d => d.metal === 'silver');
+                if (silver) {
+                    document.getElementById('tickerSilver').textContent = `$${silver.price.toFixed(2)}`;
+                }
+            } catch (err) {
+                console.error('Failed to load commodities:', err);
+            }
+        }
+
+        async function loadMarkets() {
+            try {
+                const res = await fetch('/api/trading/trending');
+                allMarkets = await res.json();
+
+                document.getElementById('tickerMarkets').textContent = allMarkets.length;
+                document.getElementById('statMarkets').textContent = allMarkets.length;
+
+                // Calculate total volume
+                const totalVolume = allMarkets.reduce((sum, m) => sum + (parseFloat(m.volume24hr) || 0), 0);
+                document.getElementById('tickerVolume').textContent = formatCurrency(totalVolume);
+                document.getElementById('statVolume').textContent = formatCurrency(totalVolume);
+
+                const totalLiquidity = allMarkets.reduce((sum, m) => sum + (parseFloat(m.liquidity) || 0), 0);
+                document.getElementById('statLiquidity').textContent = formatCurrency(totalLiquidity);
+
+                filterMarkets();
+            } catch (err) {
+                console.error('Failed to load markets:', err);
+                document.getElementById('marketsContainer').innerHTML = `
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                        <p class="mt-2">Failed to load markets</p>
+                    </div>
+                `;
+            }
+        }
+
+        function filterMarkets() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            let filtered = allMarkets;
+
+            if (currentCategory) {
+                filtered = filtered.filter(m =>
+                    m.tags?.some(t => t.toLowerCase().includes(currentCategory.toLowerCase()))
+                );
+            }
+
+            if (search) {
+                filtered = filtered.filter(m =>
+                    m.question?.toLowerCase().includes(search) ||
+                    m.description?.toLowerCase().includes(search)
+                );
+            }
+
+            renderMarkets(filtered);
+        }
+
+        function renderMarkets(markets) {
+            const container = document.getElementById('marketsContainer');
+
+            if (!markets || markets.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-search fs-1"></i>
+                        <p class="mt-2">No markets found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = markets.slice(0, 20).map(market => {
+                const prob = parseFloat(market.outcomePrices?.[0] || market.bestAsk || 0.5) * 100;
+                const probClass = prob >= 70 ? 'high' : prob >= 30 ? 'medium' : 'low';
+                const volume = formatCurrency(parseFloat(market.volume24hr) || 0);
+
+                return `
+                    <div class="market-card card mb-3" onclick="showMarketDetail('${market.id || market.condition_id}')">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="d-flex gap-2 mb-2">
+                                        ${(market.tags || []).slice(0, 2).map(t => `<span class="market-tag">${t}</span>`).join('')}
+                                    </div>
+                                    <div class="market-question">${escapeHtml(market.question || market.title || 'Unknown Market')}</div>
+                                    <div class="market-volume mt-2">
+                                        <i class="bi bi-graph-up me-1"></i>${volume} volume
+                                    </div>
+                                </div>
+                                <div class="col-auto text-end">
+                                    <div class="market-prob ${probClass}">${prob.toFixed(0)}%</div>
+                                    <div class="text-muted small">Yes</div>
+                                    <div class="prob-bar mt-2" style="width: 80px;">
+                                        <div class="prob-fill ${probClass}" style="width: ${prob}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadEvents() {
+            try {
+                const res = await fetch('/api/trading/events');
+                const events = await res.json();
+
+                const container = document.getElementById('eventsContainer');
+
+                if (!events || events.length === 0) {
+                    container.innerHTML = '<div class="p-3 text-muted text-center">No active events</div>';
+                    return;
+                }
+
+                container.innerHTML = events.slice(0, 5).map(event => `
+                    <div class="p-3 border-bottom" style="border-color: var(--border-color) !important;">
+                        <div class="fw-semibold small">${escapeHtml(event.title || event.slug || 'Event')}</div>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-collection me-1"></i>${event.markets?.length || 0} markets
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('statResolved').textContent = events.length;
+            } catch (err) {
+                console.error('Failed to load events:', err);
+            }
+        }
+
+        async function showMarketDetail(marketId) {
+            const modal = new bootstrap.Modal(document.getElementById('marketModal'));
+            const modalBody = document.getElementById('modalBody');
+
+            modalBody.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                </div>
+            `;
+            modal.show();
+
+            try {
+                const res = await fetch(`/api/trading/markets/${marketId}`);
+                const market = await res.json();
+
+                const prob = parseFloat(market.outcomePrices?.[0] || market.bestAsk || 0.5) * 100;
+                const probClass = prob >= 70 ? 'high' : prob >= 30 ? 'medium' : 'low';
+
+                document.getElementById('modalTitle').textContent = market.question || 'Market Details';
+
+                modalBody.innerHTML = `
+                    <div class="mb-4">
+                        <div class="d-flex gap-2 mb-3">
+                            ${(market.tags || []).map(t => `<span class="market-tag">${t}</span>`).join('')}
+                        </div>
+                        <p class="text-muted">${escapeHtml(market.description || '')}</p>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <div class="p-3 rounded" style="background: var(--bg-dark)">
+                                <div class="text-muted small">Current Probability</div>
+                                <div class="market-prob ${probClass}">${prob.toFixed(1)}%</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded" style="background: var(--bg-dark)">
+                                <div class="text-muted small">24h Volume</div>
+                                <div class="stat-value text-success">${formatCurrency(parseFloat(market.volume24hr) || 0)}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded" style="background: var(--bg-dark)">
+                                <div class="text-muted small">Liquidity</div>
+                                <div class="stat-value text-info">${formatCurrency(parseFloat(market.liquidity) || 0)}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded" style="background: var(--bg-dark)">
+                                <div class="text-muted small">End Date</div>
+                                <div class="fw-bold">${market.endDate ? new Date(market.endDate).toLocaleDateString() : 'TBD'}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="https://polymarket.com/event/${market.slug || marketId}" target="_blank" class="btn btn-trade flex-fill">
+                            <i class="bi bi-arrow-up-right me-2"></i>Trade on Polymarket
+                        </a>
+                    </div>
+                `;
+            } catch (err) {
+                modalBody.innerHTML = `
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                        <p class="mt-2">Failed to load market details</p>
+                    </div>
+                `;
+            }
+        }
+
+        function formatCurrency(value) {
+            if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
+            if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`;
+            return `$${value.toFixed(0)}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
